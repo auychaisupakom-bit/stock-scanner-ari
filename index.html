@@ -2735,7 +2735,7 @@ function lookupCode(code) {
         : `<span style="color:var(--red);font-weight:700">❌ ยังไม่นับ!</span>`;
       // หน้าในเอกสารนับทรัพย์สิน (คนละหน้ากัน เพราะรหัสขึ้นต้น 12 กับ 14)
       const pr = (typeof PDF_REF_MAP !== 'undefined') ? PDF_REF_MAP[s] : null;
-      const page = pr ? ` <span style="color:var(--muted)">· 📄 หน้า ${pr.p} ลำดับ ${pr.no}</span>` : '';
+      const page = pr ? ` <span style="color:var(--muted)">· 📄 หน้า ${pr.p}</span>` : '';
       return `• <code style="color:var(--accent);font-size:11.5px">${s}</code> (ระบบ ${otherQty}) — ${status}${page}`;
     });
     document.getElementById('r-similar-detail').innerHTML =
@@ -2826,9 +2826,7 @@ function showPdfRef(code) {
   const ref = (typeof PDF_REF_MAP !== 'undefined') ? PDF_REF_MAP[code] : null;
   if (!ref) { wrap.style.display = 'none'; return; }
 
-  el.innerHTML =
-    ` หน้า <b style="color:var(--text)">${ref.p}</b>` +
-    ` · ลำดับ <b style="color:var(--text)">${ref.no}</b>`;
+  el.innerHTML = ` หน้า <b style="color:var(--text)">${ref.p}</b>`;
   wrap.style.display = 'block';
 }
 
@@ -3171,10 +3169,10 @@ function renderList() {
             ? `<span title="${note.type || ''}: ${(note.text || '').replace(/"/g, '&quot;')}" style="display:inline-block;color:#ff9533;font-size:11px;margin-left:4px">📝</span>`
             : '';
 
-          // อ้างอิงเอกสารนับทรัพย์สิน (หน้า/ลำดับ)
+          // อ้างอิงเอกสารนับทรัพย์สิน (เลขหน้า)
           const pref = (typeof PDF_REF_MAP !== 'undefined') ? PDF_REF_MAP[p.code] : null;
           const prefTag = pref
-            ? `<div style="font-size:10px;color:var(--muted);margin-top:2px">📄 หน้า <b style="color:#8fb4d9">${pref.p}</b> · ลำดับ <b style="color:#8fb4d9">${pref.no}</b></div>`
+            ? `<div style="font-size:10px;color:var(--muted);margin-top:2px">📄 หน้า <b style="color:#8fb4d9">${pref.p}</b></div>`
             : '';
 
           return `<tr onclick="editCount('${p.code}')" style="cursor:pointer">
@@ -3405,7 +3403,7 @@ function exportCSV() {
     'other': 'อื่นๆ',
   };
 
-  let rows = [['รหัสสินค้า','ชื่อสินค้า','หมวดหมู่','ยอดระบบ','ยอดนับ','ผลต่าง','สถานะ','โซน','ผู้นับ','เวลาบันทึก','ประเภทหมายเหตุ','รายละเอียดหมายเหตุ','หน้าเอกสาร','ลำดับในเอกสาร']];
+  let rows = [['รหัสสินค้า','ชื่อสินค้า','หมวดหมู่','ยอดระบบ','ยอดนับ','ผลต่าง','สถานะ','โซน','ผู้นับ','เวลาบันทึก','ประเภทหมายเหตุ','รายละเอียดหมายเหตุ','หน้าเอกสาร']];
   products.forEach(p => {
     const cnt  = counts[p.code];
     const sys  = parseInt(p.systemQty);
@@ -3424,14 +3422,13 @@ function exportCSV() {
       rowZone = meta.zone || '';
       rowUser = meta.user || '';
     }
-    // อ้างอิงเอกสารนับทรัพย์สิน (PDF) — เปิด Excel ก็รู้เลยว่าอยู่หน้าไหน ลำดับไหน
+    // อ้างอิงเอกสารนับทรัพย์สิน (PDF) — เปิด Excel ก็รู้เลยว่าอยู่หน้าไหน
     const ref = (typeof PDF_REF_MAP !== 'undefined') ? PDF_REF_MAP[p.code] : null;
     const refPage  = ref ? ref.p : '';
-    const refNo    = ref ? ref.no : '';
     // เวลาที่บันทึกยอด (จาก countMeta) รูปแบบ "15.26 น."
     const _ts = (countMeta[p.code] && countMeta[p.code].updatedAt) ? countMeta[p.code].updatedAt : 0;
     const rowTime = _ts ? new Date(_ts).toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'}).replace(':', '.') + ' น.' : '';
-    rows.push([p.code, p.name, p.category, isNaN(sys) ? '' : sys, cnt ?? '', diff, status, rowZone, rowUser, rowTime, noteTypeLabelStr, noteTextStr, refPage, refNo]);
+    rows.push([p.code, p.name, p.category, isNaN(sys) ? '' : sys, cnt ?? '', diff, status, rowZone, rowUser, rowTime, noteTypeLabelStr, noteTextStr, refPage]);
   });
 
   // CSV escape: ใส่ "..." รอบทุกค่า กัน comma ในข้อความ
