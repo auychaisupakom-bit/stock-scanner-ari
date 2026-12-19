@@ -2704,14 +2704,23 @@ function lookupManual() {
 }
 
 function lookupCode(code) {
-  const skuFromBarcode = EMBEDDED_BC_TO_SKU[code];
-  const skuData = skuFromBarcode ? EMBEDDED_SKU_MAP[skuFromBarcode] : null;
+  // ── ยึด "รายการที่ใช้งานจริง" (products) เป็นหลักเสมอ ──
+  // products = ไฟล์ล่าสุดที่อัปโหลดเข้าระบบ · EMBEDDED_* = ข้อมูลที่ฝังมากับไฟล์ HTML (เก่ากว่า)
+  // ของเดิมหยิบจาก EMBEDDED ก่อน ทำให้ยิงบาร์โค้ดแล้วได้ยอดเก่า ไม่ตรงกับหน้ารายการ
   let prod = products.find(p => p.code === code);
-  if (!prod && skuData) {
-    prod = { code: skuData.sku, name: skuData.name, category: skuData.uom, systemQty: skuData.systemQty, barcodes: skuData.barcodes };
-  }
-  if (!prod) {
-    prod = products.find(p => p.barcodes && p.barcodes.includes(code));
+  if (!prod) prod = products.find(p => p.barcodes && p.barcodes.includes(code));
+
+  // ยังไม่เจอ → ใช้ตารางบาร์โค้ดที่ฝังมาช่วยแปลง บาร์โค้ด → รหัสสินค้า
+  // แล้ววกกลับไปหยิบยอดจาก products อยู่ดี (ฝังไว้ช่วยแค่ "หาเจอ" ไม่ใช่ "บอกยอด")
+  const skuFromBarcode = EMBEDDED_BC_TO_SKU[code];
+  if (!prod && skuFromBarcode) {
+    prod = products.find(p => p.code === skuFromBarcode);
+    if (!prod) {
+      const skuData = EMBEDDED_SKU_MAP[skuFromBarcode];
+      if (skuData) {
+        prod = { code: skuData.sku, name: skuData.name, category: skuData.uom, systemQty: skuData.systemQty, barcodes: skuData.barcodes };
+      }
+    }
   }
   const isUnknown = !prod;
   currentProduct = prod || { code, name: '', category: '—', systemQty: '—', unknown: true };
